@@ -139,7 +139,8 @@
 
   function createPlan() {
     return authed('/rest/v1/rpc/create_plan', { method: 'POST', body: {} }).then(function (id) {
-      return linkPlan(typeof id === 'string' ? id : (id && id.create_plan) || id);
+      // Your current data becomes the shared plan, so push it up (adopt=false).
+      return linkPlan(typeof id === 'string' ? id : (id && id.create_plan) || id, false);
     });
   }
 
@@ -147,16 +148,40 @@
     var id = String(code || '').trim();
     if (!/^[0-9a-f-]{36}$/i.test(id)) return Promise.reject(new Error('That does not look like a plan code.'));
     return authed('/rest/v1/rpc/join_plan', { method: 'POST', body: { target: id } }).then(function () {
-      return linkPlan(id);
+      // You are joining someone's existing plan — take their copy (adopt=true).
+      return linkPlan(id, true);
     });
   }
 
-  function linkPlan(id) {
+  // The account's plans, newest first — how a second device discovers the plan
+  // its owner already created or joined elsewhere.
+  function myMemberships() {
+    return authed('/rest/v1/plan_members?select=plan_id,created_at&order=created_at.desc');
+  }
+
+  function linkPlan(id, adopt) {
+    var known = load(PLAN_KEY) === id;   // have we synced this plan on THIS device before?
     planId = id;
     save(PLAN_KEY, id);
     lastServerData = null;
     set({ linked: true, planId: id, message: '' });
     startPolling();
+
+    // First time opening this shared plan on this device — take the server's
+    // copy wholesale instead of merging. This device's starter recipes (or a
+    // second login on the same account) would otherwise duplicate into, or
+    // resurrect deletions in, the real shared plan.
+    if (adopt && !known) {
+      return readRow().then(function (row) {
+        if (row && row.data && Array.isArray(row.data.recipes) && row.data.recipes.length) {
+          Store.replaceAll(row.data);
+          lastServerData = JSON.stringify(row.data);
+          set({ at: Date.now(), message: 'Loaded the shared plan.' });
+        } else {
+          return push();   // server empty — seed it from what we have locally
+        }
+      }).catch(handleNetErr);
+    }
     return pull().then(push);
   }
 
@@ -169,12 +194,22 @@
     return Promise.resolve();
   }
 
-  // On sign-in or reload, pick the plan back up if we had one.
+  // On sign-in or reload, find this account's plan — asking the server, not just
+  // this device's memory, so the same account on a new device finds it too.
   function resumePlan() {
-    var id = load(PLAN_KEY);
-    if (!id) return Promise.resolve();
-    return linkPlan(id).catch(function (e) {
-      set({ message: 'Could not reopen your shared plan: ' + e.message });
+    var localId = load(PLAN_KEY);
+    return myMemberships().then(function (rows) {
+      var ids = (rows || []).map(function (r) { return r.plan_id; });
+      var pick = (localId && ids.indexOf(localId) >= 0) ? localId : ids[0];
+      if (!pick) {
+        // The account is in no plan (or was removed) — clear any stale local link.
+        if (localId) { drop(PLAN_KEY); planId = null; set({ linked: false, planId: '' }); }
+        return;
+      }
+      return linkPlan(pick, true);
+    }).catch(function () {
+      // Membership lookup failed (offline) — fall back to a remembered plan.
+      if (localId) return linkPlan(localId, true).catch(function () {});
     });
   }
 

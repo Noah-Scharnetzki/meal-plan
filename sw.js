@@ -8,7 +8,7 @@
 
    Bump CACHE when you change the app's files, so phones pick up the new version
    instead of the cached old one. */
-var CACHE = 'mealplan-v2';
+var CACHE = 'mealplan-v3';
 
 var ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
