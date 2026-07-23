@@ -1,0 +1,15 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+
+# Node (none committed, but just in case)
+node_modules/
+
+# Personal, machine-local Claude Code settings (keep launch.json, which is shared)
+.claude/settings.local.json
+
+# Nothing secret lives here: js/config.js holds only the public anon key, which
+# is meant to ship in the client. The service_role key is never in this repo.

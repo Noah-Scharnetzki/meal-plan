@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal Plan</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b4553a">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meal Plan">
+<meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">🍲 Meal Plan <small id="save-hint">saved locally</small></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="plan" aria-selected="true">Month</button>
+    <button role="tab" data-view="shop" aria-selected="false">Shopping</button>
+    <button role="tab" data-view="recipes" aria-selected="false">Recipes</button>
+    <button role="tab" data-view="settings" aria-selected="false">Settings</button>
+  </nav>
+  <button class="btn sm" id="btn-export">Export</button>
+  <button class="btn sm" id="btn-import">Import</button>
+  <input type="file" id="file-input" accept="application/json,.json" hidden>
+</header>
+
+<main>
+  <section class="view" id="view-plan"></section>
+  <section class="view" id="view-shop" hidden></section>
+  <section class="view" id="view-recipes" hidden></section>
+  <section class="view" id="view-settings" hidden></section>
+</main>
+
+<div id="modal-root"></div>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/util.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/merge.js"></script>
+<script src="js/filesync.js"></script>
+<script src="js/cloudsync.js"></script>
+<script src="js/import.js"></script>
+<script src="js/ui-modal.js"></script>
+<script src="js/ui-plan.js"></script>
+<script src="js/ui-shop.js"></script>
+<script src="js/ui-recipes.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // Register the service worker for offline + install. Only over http(s):
+  // service workers do not run from a double-clicked file:// page.
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (e) {
+        console.warn('Service worker registration failed', e);
+      });
+    });
+  }
+</script>
+</body>
+</html>
